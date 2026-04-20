@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 자동화 준비도 진단</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f0; color: #1a1a1a; }
+
+  .hero {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white;
+    padding: 60px 24px 48px;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+  .hero h1 { font-size: clamp(24px, 5vw, 36px); font-weight: 700; line-height: 1.3; margin-bottom: 16px; }
+  .hero p { font-size: 16px; opacity: 0.8; max-width: 480px; margin: 0 auto 32px; line-height: 1.6; }
+  .hero-meta { font-size: 13px; opacity: 0.6; }
+
+  .progress-bar-wrap {
+    background: #e8e8e2;
+    border-bottom: 1px solid #ddd;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .progress-bar-inner {
+    display: flex;
+    align-items: center;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    gap: 16px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    background: #d0d0c8;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0f3460, #533483);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  .progress-text { font-size: 13px; color: #666; white-space: nowrap; min-width: 80px; text-align: right; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .section { margin-bottom: 32px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e0e0d8;
+  }
+  .section-icon { font-size: 22px; }
+  .section-title { font-size: 18px; font-weight: 700; }
+  .section-count { margin-left: auto; font-size: 13px; color: #888; background: #f0f0e8; padding: 3px 10px; border-radius: 12px; }
+
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    background: white;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .item:hover { border-color: #0f3460; box-shadow: 0 2px 8px rgba(15,52,96,0.1); }
+  .item.checked { background: #f0f7ff; border-color: #4a90d9; }
+
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border: 2px solid #ccc;
+    border-radius: 6px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    background: white;
+  }
+  .item.checked .checkbox {
+    background: #0f3460;
+    border-color: #0f3460;
+  }
+  .checkbox-mark { color: white; font-size: 13px; display: none; }
+  .item.checked .checkbox-mark { display: block; }
+
+  .item-text { font-size: 15px; line-height: 1.5; color: #333; }
+  .item.checked .item-text { color: #666; text-decoration: line-through; text-decoration-color: #aaa; }
+
+  .score-panel {
+    position: sticky;
+    bottom: 24px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border: 1px solid #e8e8e0;
+    transition: all 0.3s ease;
+  }
+
+  .score-number { font-size: 42px; font-weight: 800; color: #0f3460; line-height: 1; min-width: 56px; }
+  .score-max { font-size: 18px; color: #aaa; font-weight: 400; }
+  .score-info { flex: 1; }
+  .score-level { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .score-desc { font-size: 13px; color: #666; line-height: 1.4; }
+
+  .cta-btn {
+    background: linear-gradient(135deg, #0f3460, #533483);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s;
+  }
+  .cta-btn:hover { opacity: 0.85; }
+
+  .result-panel {
+    display: none;
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    margin-top: 32px;
+    text-align: center;
+    border: 1px solid #e8e8e0;
+  }
+  .result-panel.show { display: block; }
+  .result-emoji { font-size: 48px; margin-bottom: 16px; }
+  .result-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+  .result-desc { font-size: 15px; color: #555; line-height: 1.6; max-width: 440px; margin: 0 auto 24px; }
+  .result-cta {
+    display: inline-block;
+    background: linear-gradient(135deg, #0f3460, #533483);
+    color: white;
+    text-decoration: none;
+    border-radius: 12px;
+    padding: 16px 32px;
+    font-size: 16px;
+    font-weight: 600;
+    transition: opacity 0.2s;
+  }
+  .result-cta:hover { opacity: 0.85; }
+  .result-note { font-size: 12px; color: #aaa; margin-top: 12px; }
+
+  .reset-btn {
+    display: block;
+    margin: 24px auto 0;
+    background: none;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 13px;
+    color: #888;
+    cursor: pointer;
+  }
+  .reset-btn:hover { border-color: #999; color: #555; }
+
+  @media (max-width: 480px) {
+    .score-panel { flex-wrap: wrap; }
+    .cta-btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">무료 자가진단 · 5분</div>
+  <h1>우리 회사, AI 자동화<br>준비가 되어 있을까요?</h1>
+  <p>30개 항목을 체크하고 지금 당장 도입 가능한 영역을 확인하세요.</p>
+  <div class="hero-meta">총 30문항 · 6개 영역</div>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-bar-inner">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">0 / 30 완료</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="section" data-section="0">
+    <div class="section-header">
+      <span class="section-icon">📋</span>
+      <span class="section-title">업무 현황</span>
+      <span class="section-count" id="count-0">0 / 5</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">매주 반복하는 보고서나 정리 업무가 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">같은 내용을 여러 곳에 다시 입력하는 일이 있다 (예: 엑셀 → 시스템 → 이메일)</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">담당자가 없으면 멈추는 업무 프로세스가 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">직원들이 "이 일 왜 하는지 모르겠다"고 하는 반복 업무가 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">월말·분기말에 유독 야근이 몰리는 업무 패턴이 있다</div></div>
+    </div>
+  </div>
+
+  <div class="section" data-section="1">
+    <div class="section-header">
+      <span class="section-icon">💻</span>
+      <span class="section-title">디지털 도구 사용</span>
+      <span class="section-count" id="count-1">0 / 5</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">직원 대부분이 스마트폰으로 업무용 앱을 사용한다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">주요 업무 데이터가 엑셀 또는 클라우드 문서로 관리된다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">카카오워크, 슬랙, 노션 등 협업 도구를 쓰고 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">이메일이나 메신저로 고객/파트너와 주로 소통한다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">CRM, ERP, 회계 프로그램 중 하나 이상을 사용한다</div></div>
+    </div>
+  </div>
+
+  <div class="section" data-section="2">
+    <div class="section-header">
+      <span class="section-icon">📊</span>
+      <span class="section-title">데이터 관리</span>
+      <span class="section-count" id="count-2">0 / 5</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">고객 정보나 거래 이력이 한 곳에 정리되어 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">지난 6개월치 매출·비용 데이터를 빠르게 꺼낼 수 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">업무 결과를 수치로 기록하는 습관이 있다 (건수, 금액, 시간 등)</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">종이 서류보다 디지털 파일로 주로 작업한다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">특정 담당자만 아는 '감'이 아닌 누구나 볼 수 있는 데이터가 있다</div></div>
+    </div>
+  </div>
+
+  <div class="section" data-section="3">
+    <div class="section-header">
+      <span class="section-icon">👥</span>
+      <span class="section-title">조직 및 의사결정</span>
+      <span class="section-count" id="count-3">0 / 5</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">대표 또는 임원이 새로운 도구 도입에 열려 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">직원들이 업무 개선 아이디어를 제안하면 논의되는 분위기다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">새로운 시스템 도입 시 교육 시간을 낼 수 있는 여유가 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">업무 방식을 바꾸는 데 강하게 반발하는 직원이 많지 않다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">IT 관련 결정을 빠르게 내릴 수 있는 담당자가 있다</div></div>
+    </div>
+  </div>
+
+  <div class="section" data-section="4">
+    <div class="section-header">
+      <span class="section-icon">🤖</span>
+      <span class="section-title">AI·자동화 경험</span>
+      <span class="section-count" id="count-4">0 / 5</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">ChatGPT, Clova, 구글 Bard 등 AI 도구를 업무에 써본 적 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">엑셀 매크로나 구글 스프레드시트 자동화를 사용해 본 적 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">반복 작업을 줄이기 위해 도구나 방법을 찾아본 적 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">업무 중 "이거 자동으로 되면 좋겠다"고 생각한 적이 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">자동화를 위해 예산을 쓸 의향이 있다</div></div>
+    </div>
+  </div>
+
+  <div class="section" data-section="5">
+    <div class="section-header">
+      <span class="section-icon">🎯</span>
+      <span class="section-title">도입 목적 명확성</span>
+      <span class="section-count" id="count-5">0 / 5</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">자동화로 줄이고 싶은 업무가 구체적으로 떠오른다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">자동화 성공 여부를 판단할 기준이 있다 (시간 단축, 오류 감소 등)</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">6개월 안에 개선하고 싶은 업무 영역이 있다</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">이 진단을 하게 된 구체적인 계기가 있다 (불편함, 실수, 인력 문제 등)</div></div>
+      <div class="item" onclick="toggle(this)"><div class="checkbox"><span class="checkbox-mark">✓</span></div><div class="item-text">외부 전문가와 협력하여 업무를 개선해본 경험이 있다</div></div>
+    </div>
+  </div>
+
+  <div class="result-panel" id="resultPanel">
+    <div class="result-emoji" id="resultEmoji"></div>
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-desc" id="resultDesc"></div>
+    <a href="mailto:rewardless@gmail.com?subject=AI 자동화 무료 진단 신청&body=안녕하세요. AI 자동화 준비도 진단 결과를 확인했습니다. 무료 진단 미팅을 신청하고 싶습니다." class="result-cta">무료 진단 미팅 신청하기 →</a>
+    <div class="result-note">30분 무료 · 비용 없음 · 부담 없이 대화해요</div>
+    <button class="reset-btn" onclick="resetAll()">처음부터 다시하기</button>
+  </div>
+
+</div>
+
+<div class="score-panel" id="scorePanel">
+  <div>
+    <div class="score-number" id="scoreNum">0</div>
+  </div>
+  <div class="score-info">
+    <div class="score-level" id="scoreLevel">체크를 시작해보세요</div>
+    <div class="score-desc" id="scoreDesc">해당하는 항목을 모두 체크해주세요</div>
+  </div>
+  <button class="cta-btn" id="ctaBtn" onclick="showResult()" style="display:none">결과 보기 →</button>
+</div>
+
+<script>
+let checked = 0;
+const total = 30;
+const sectionCounts = [0,0,0,0,0,0];
+
+function toggle(el) {
+  const wasChecked = el.classList.contains('checked');
+  const section = el.closest('.section').dataset.section;
+
+  if (wasChecked) {
+    el.classList.remove('checked');
+    checked--;
+    sectionCounts[section]--;
+  } else {
+    el.classList.add('checked');
+    checked++;
+    sectionCounts[section]++;
+  }
+
+  document.getElementById(`count-${section}`).textContent = `${sectionCounts[section]} / 5`;
+  updateScore();
+}
+
+function updateScore() {
+  const fill = document.getElementById('progressFill');
+  const text = document.getElementById('progressText');
+  fill.style.width = (checked / total * 100) + '%';
+  text.textContent = `${checked} / ${total} 완료`;
+
+  const num = document.getElementById('scoreNum');
+  const level = document.getElementById('scoreLevel');
+  const desc = document.getElementById('scoreDesc');
+  const btn = document.getElementById('ctaBtn');
+
+  num.textContent = checked;
+
+  if (checked === 0) {
+    level.textContent = '체크를 시작해보세요';
+    desc.textContent = '해당하는 항목을 모두 체크해주세요';
+    level.style.color = '#333';
+    btn.style.display = 'none';
+  } else if (checked >= 25) {
+    level.textContent = '🟢 AI 도입 최적 상태';
+    desc.textContent = '지금 바로 시작하면 빠른 성과를 낼 수 있어요';
+    level.style.color = '#1a8c4e';
+    btn.style.display = 'block';
+  } else if (checked >= 15) {
+    level.textContent = '🟡 부분 준비 완료';
+    desc.textContent = '몇 가지 기반을 다지면 충분히 도입 가능해요';
+    level.style.color = '#c17b00';
+    btn.style.display = 'block';
+  } else {
+    level.textContent = '🔴 기반 정비 필요';
+    desc.textContent = '지금 어떤 부분이 부족한지 함께 확인해드릴게요';
+    level.style.color = '#c0392b';
+    btn.style.display = 'block';
+  }
+}
+
+function showResult() {
+  const panel = document.getElementById('resultPanel');
+  const emoji = document.getElementById('resultEmoji');
+  const title = document.getElementById('resultTitle');
+  const desc = document.getElementById('resultDesc');
+
+  if (checked >= 25) {
+    emoji.textContent = '🚀';
+    title.textContent = `${checked}점 — 지금 바로 시작할 수 있어요`;
+    desc.textContent = 'AI 자동화를 받아들일 준비가 잘 되어 있습니다. 어떤 업무부터 시작할지 우선순위만 정하면 빠르게 성과를 낼 수 있어요. 무료 진단 미팅에서 30분 안에 1순위 자동화 대상을 찾아드립니다.';
+  } else if (checked >= 15) {
+    emoji.textContent = '⚡';
+    title.textContent = `${checked}점 — 조금만 정비하면 됩니다`;
+    desc.textContent = '기본 토대는 있습니다. 몇 가지 업무 흐름을 정리하고 데이터를 한곳에 모으면 자동화 효과가 크게 올라가요. 무료 진단에서 어떤 부분을 먼저 손봐야 할지 구체적으로 알려드립니다.';
+  } else {
+    emoji.textContent = '🔧';
+    title.textContent = `${checked}점 — 준비 단계부터 함께해요`;
+    desc.textContent = '지금 당장 자동화보다 업무 프로세스를 정리하는 것이 먼저입니다. 어디서 시간이 새는지, 무엇부터 손봐야 하는지 30분 진단으로 명확하게 정리해드릴게요.';
+  }
+
+  panel.classList.add('show');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetAll() {
+  document.querySelectorAll('.item.checked').forEach(el => el.classList.remove('checked'));
+  checked = 0;
+  for (let i = 0; i < 6; i++) {
+    sectionCounts[i] = 0;
+    document.getElementById(`count-${i}`).textContent = '0 / 5';
+  }
+  document.getElementById('resultPanel').classList.remove('show');
+  updateScore();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
